@@ -256,6 +256,7 @@ final class Library: ObservableObject {
     }
 
     func refreshAll() {
+        lingering = []
         refresh()
         loadChannels(force: true)
         if settings.section == .channel { loadChannelVideos(.refresh) }
