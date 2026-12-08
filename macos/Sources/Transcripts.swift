@@ -30,7 +30,7 @@ enum Transcripts {
         let lines = rawLines.enumerated().compactMap { i, row -> TranscriptLine? in
             guard row.count >= 3, let start = (row[0] as? NSNumber)?.doubleValue, let text = row[1] as? String
             else { return nil }
-            return TranscriptLine(id: i, start: start, text: text, newSpeaker: (row[2] as? Bool) ?? false)
+            return TranscriptLine(id: i, start: start, text: plainText(text), newSpeaker: (row[2] as? Bool) ?? false)
         }
         let chapters = rawChapters.compactMap { row -> Chapter? in
             guard row.count >= 2, let start = (row[0] as? NSNumber)?.doubleValue, let title = row[1] as? String
@@ -45,7 +45,7 @@ enum Transcripts {
         // timing rows. The row just before each timing row is the next cue's index.
         let timing = try! NSRegularExpression(pattern: #"^(\d+):(\d+):(\d+)[,.](\d+)\s+-->"#)
         let rows = srt.replacingOccurrences(of: "\r", with: "").components(separatedBy: "\n")
-            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .map { plainText($0) }
         func start(_ row: String) -> Double? {
             guard let m = timing.firstMatch(in: row, range: NSRange(row.startIndex..., in: row)) else { return nil }
             let g = (1...4).map { Double((row as NSString).substring(with: m.range(at: $0))) ?? 0 }
@@ -76,6 +76,13 @@ enum Transcripts {
             if !text.isEmpty { previous = text }
         }
         return lines
+    }
+
+    /// ffmpeg keeps the ASS hard space and line break codes (\h, \N, \n) as literal text.
+    private static func plainText(_ text: String) -> String {
+        text.replacingOccurrences(of: #"\\[hNn]"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
     }
 
     private static func embeddedChapters(_ file: URL) -> [Chapter] {
